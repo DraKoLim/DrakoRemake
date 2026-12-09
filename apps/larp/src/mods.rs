@@ -212,6 +212,14 @@ pub fn load_mfg() {
     if !mfg_asked() {
         return;
     }
+    if std::env::var("LARP_XESS_FG")
+        .ok()
+        .and_then(|v| v.trim().trim_end_matches(['x', 'X']).parse::<u32>().ok())
+        .is_some_and(|n| (2..=4).contains(&n))
+    {
+        tracing::info!("LARP_XESS_FG is set: skipping MFG Unlocker (one frame generator at a time)");
+        return;
+    }
     let explicit_dll = std::env::var_os("LARP_MFG_UNLOCKER_DLL").is_some_and(|v| !v.is_empty());
     let installed = mfg_installed();
     if let Some(dll) = &installed {

@@ -138,6 +138,10 @@ fn session(t: u32) -> u32 {
 /// AMD's (one added to each), and whether Streamline presents the generated frames (our presents
 /// then count only the title's).
 pub(super) fn generation() -> (u32, &'static str, bool, bool) {
+    if let Some((_, shown)) = crate::xefg::status() {
+        // Intel's swap chain generates (`crate::xefg`): the frames shown to each of the title's.
+        return (shown, "XeSS", false, false);
+    }
     if crate::slfg::live() {
         let n = crate::slfg::shown_per_frame();
         return if n > 1 { (n, "DLSS", false, true) } else { (0, "", false, true) };
@@ -453,14 +457,19 @@ mod sampler {
                 }
                 (n, sum) = (n + 1, sum + ms);
             }
-            let (each, _, _, streamline) = super::generation();
+            let (each, name, _, streamline) = super::generation();
+            // Intel's swap chain (`crate::xefg`) presents the pictures it generates itself: our presents count only
+            // the title's frames, so the rate they give is the title's and is multiplied by what the swap chain shows
+            // for each. DLSS/FSR present their generated pictures through larp, so their count already includes them.
+            let xess = name == "XeSS";
             let shown = if streamline {
                 // (Streamline presents the generated frames itself: the title's rate times them.)
                 (each > 1 && n > 0).then(|| f64::from(n) * 1000.0 / f64::from(sum) * f64::from(each))
             } else {
                 match (self.presents.front(), self.presents.back()) {
                     (Some(&(t0, c0)), Some(&(t1, c1))) if each > 0 && t1 > t0 => {
-                        Some((c1 - c0) as f64 / t1.duration_since(t0).as_secs_f64())
+                        let rate = (c1 - c0) as f64 / t1.duration_since(t0).as_secs_f64();
+                        Some(if xess { rate * f64::from(each) } else { rate })
                     }
                     _ => None,
                 }
