@@ -123,6 +123,12 @@ pub(super) const STARTS: &[Start] = &[
         first: Some("LARP_FG_BACKEND"),
     },
     Start {
+        key: "xess_fg",
+        store: Store::Menu,
+        values: &[("0", "menu.choice.off"), ("2", "2x"), ("3", "3x"), ("4", "4x")],
+        first: Some("LARP_XESS_FG"),
+    },
+    Start {
         key: "perf_overlay",
         store: Store::Menu,
         values: &[("0", "menu.choice.off"), ("mini", "look.perf.small"), ("1", "look.perf.medium")],
